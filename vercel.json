@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/BB84-Simulator/index.html"
+    },
+    {
+      "source": "/((?!BB84-Simulator(?:/|$)).*)",
+      "destination": "/BB84-Simulator/$1"
+    }
+  ]
+}

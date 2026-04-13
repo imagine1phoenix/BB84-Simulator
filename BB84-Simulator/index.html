@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Interactive BB84 Quantum Key Distribution Protocol Simulator with visualization, analytics, and educational mode."
+    />
+    <meta name="theme-color" content="#2c3e50" />
+    <title>BB84 Quantum Key Distribution Simulator</title>
+
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+      integrity="sha512-SnH5WK+bZxgPHs44uWix+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkR4j8R9I4XvWQ6xQqDNxQ2fR0i4n8fM9K5A=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header" role="banner" data-section="header">
+      <div class="header-inner">
+        <h1>BB84 Quantum Key Distribution Simulator</h1>
+        <p>
+          Explore quantum-safe key exchange with interactive animation, analytics, and guided learning.
+        </p>
+      </div>
+    </header>
+
+    <main id="appMain" aria-label="BB84 simulator application" data-section="main">
+      <section class="card control-panel" aria-label="Simulation controls" data-section="controls">
+        <div class="section-title-row">
+          <h2><i class="fa-solid fa-sliders"></i> Control Panel</h2>
+        </div>
+
+        <div class="control-grid">
+          <div class="field-group" data-control="bit-count-group">
+            <label for="bitCount">Number of Bits</label>
+            <input
+              id="bitCount"
+              name="bitCount"
+              type="number"
+              min="8"
+              max="32"
+              value="16"
+              aria-label="Number of bits for simulation"
+              data-control="bit-count"
+              data-tooltip="Choose how many photons/qubits to simulate (8 to 32)."
+            />
+          </div>
+
+          <div class="field-group" data-control="speed-group">
+            <label for="speedRange">Simulation Speed: <span id="speedValue">1000 ms</span></label>
+            <input
+              id="speedRange"
+              type="range"
+              min="100"
+              max="2000"
+              step="100"
+              value="1000"
+              aria-label="Simulation speed in milliseconds"
+              data-control="speed"
+              data-tooltip="Lower values run faster."
+            />
+          </div>
+
+          <div class="toggle-wrap" data-control="eve-toggle-wrap" data-tooltip="Enable an eavesdropper to test protocol security.">
+            <span class="toggle-label">Enable Eve</span>
+            <label class="switch" for="eveToggle" aria-label="Enable or disable eavesdropper">
+              <input id="eveToggle" type="checkbox" data-control="eve-toggle" />
+              <span class="switch-slider" aria-hidden="true"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="button-row" role="group" aria-label="Simulation actions">
+          <button id="startBtn" class="btn btn-start" type="button" data-action="start">
+            <i class="fa-solid fa-play"></i>
+            Start Simulation
+          </button>
+          <button id="stepBtn" class="btn btn-step" type="button" data-action="step">
+            <i class="fa-solid fa-forward-step"></i>
+            Step-by-Step
+          </button>
+          <button id="stopBtn" class="btn btn-stop" type="button" data-action="stop" disabled>
+            <i class="fa-solid fa-stop"></i>
+            Stop
+          </button>
+          <button id="resetBtn" class="btn btn-reset" type="button" data-action="reset">
+            <i class="fa-solid fa-rotate-left"></i>
+            Reset
+          </button>
+        </div>
+
+        <details id="advancedSettings" class="advanced-settings" data-section="advanced-settings">
+          <summary>
+            <i class="fa-solid fa-flask"></i>
+            Advanced Settings
+          </summary>
+          <div class="advanced-grid">
+            <div class="field-group">
+              <label for="polarizationScheme">Polarization Scheme</label>
+              <select id="polarizationScheme" aria-label="Select polarization scheme" data-setting="polarization-scheme">
+                <option value="standard" selected>Standard (+ / ×)</option>
+                <option value="hvda">H/V and D/A Labels</option>
+                <option value="circular">Circular (R/L)</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="customErrorRate">Custom Error Rate (%)</label>
+              <input
+                id="customErrorRate"
+                type="number"
+                min="0"
+                max="50"
+                step="1"
+                value="0"
+                aria-label="Custom additional error rate"
+                data-setting="custom-error-rate"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="eveCount">Number of Eves</label>
+              <input
+                id="eveCount"
+                type="number"
+                min="1"
+                max="5"
+                step="1"
+                value="1"
+                aria-label="Number of eavesdroppers"
+                data-setting="eve-count"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="noiseLevel">Noisy Channel (%)</label>
+              <input
+                id="noiseLevel"
+                type="range"
+                min="0"
+                max="30"
+                step="1"
+                value="0"
+                aria-label="Noisy channel percentage"
+                data-setting="noise-level"
+              />
+              <span id="noiseValue">0%</span>
+            </div>
+
+            <div class="field-group checkbox-inline">
+              <input id="comparisonMode" type="checkbox" data-setting="comparison-mode" />
+              <label for="comparisonMode">Enable Comparison Mode</label>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="card visualization-panel" aria-label="Photon transmission visualization" data-section="visualization">
+        <div class="section-title-row">
+          <h2><i class="fa-solid fa-wave-square"></i> Visualization</h2>
+          <div class="step-indicator" data-display="step-indicator">
+            <span>Current Step:</span>
+            <strong id="currentStepLabel" class="pulse-active">Step 0: Ready</strong>
+          </div>
+        </div>
+
+        <div class="canvas-shell">
+          <canvas
+            id="photonCanvas"
+            width="800"
+            height="300"
+            aria-label="Photon animation canvas"
+            role="img"
+            data-canvas="photonCanvas"
+          ></canvas>
+          <div id="loadingSpinner" class="spinner hidden" aria-live="polite" aria-label="Simulation running"></div>
+        </div>
+      </section>
+
+      <section class="card data-panel" aria-label="Simulation data tables" data-section="tables">
+        <div class="section-title-row">
+          <h2><i class="fa-solid fa-table"></i> Data Display</h2>
+        </div>
+
+        <div class="tables-grid" data-layout="tables-grid">
+          <article class="table-card" data-table="alice">
+            <h3>Alice: Bits and Bases</h3>
+            <div class="table-wrap">
+              <table id="aliceTable" aria-label="Alice bits and bases table">
+                <thead>
+                  <tr>
+                    <th>Index</th>
+                    <th>Bit</th>
+                    <th>Basis</th>
+                    <th>Qubit</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="table-card" data-table="bob">
+            <h3>Bob: Bases and Measurements</h3>
+            <div class="table-wrap">
+              <table id="bobTable" aria-label="Bob bases and measurements table">
+                <thead>
+                  <tr>
+                    <th>Index</th>
+                    <th>Basis</th>
+                    <th>Measurement</th>
+                    <th>Bit</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="table-card" data-table="comparison">
+            <h3>Basis Comparison</h3>
+            <div class="table-wrap">
+              <table id="comparisonTable" aria-label="Basis comparison table">
+                <thead>
+                  <tr>
+                    <th>Index</th>
+                    <th>Alice Basis</th>
+                    <th>Bob Basis</th>
+                    <th>Match</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="table-card" data-table="key">
+            <h3>Final Sifted Key</h3>
+            <div class="table-wrap">
+              <table id="keyTable" aria-label="Sifted key table">
+                <thead>
+                  <tr>
+                    <th>Key Pos.</th>
+                    <th>Source Index</th>
+                    <th>Bit</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="card results-panel" aria-live="polite" aria-label="Simulation results" data-section="results">
+        <div class="section-title-row">
+          <h2><i class="fa-solid fa-chart-line"></i> Results Panel</h2>
+        </div>
+
+        <div class="results-grid">
+          <div class="result-item result-key">
+            <span class="result-label">Final Shared Secret Key</span>
+            <code id="finalKey" class="key-display">-</code>
+          </div>
+          <div class="result-item">
+            <span class="result-label">Key Length</span>
+            <strong id="keyLength">0</strong>
+          </div>
+          <div class="result-item">
+            <span class="result-label">Error Rate</span>
+            <strong id="errorRate">0.00%</strong>
+          </div>
+          <div class="result-item">
+            <span class="result-label">Security Status</span>
+            <span id="securityStatus" class="status-pill pending">Pending</span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">Eavesdropper Detection</span>
+            <span id="detectionStatus" class="status-pill pending">Not evaluated</span>
+          </div>
+        </div>
+
+        <div class="comparison-grid" data-section="comparison-cards">
+          <article class="comparison-card">
+            <h3><i class="fa-solid fa-user-shield"></i> Without Eve</h3>
+            <p id="withoutEveMetrics">Run comparison mode to view secure baseline metrics.</p>
+          </article>
+          <article class="comparison-card">
+            <h3><i class="fa-solid fa-user-secret"></i> With Eve</h3>
+            <p id="withEveMetrics">Run comparison mode to view interception impact metrics.</p>
+          </article>
+          <article class="comparison-card">
+            <h3><i class="fa-solid fa-scale-balanced"></i> Classical vs Quantum</h3>
+            <p id="classicalVsQuantum">
+              BB84 can reveal eavesdropping via disturbance, unlike classical key exchange over observable channels.
+            </p>
+          </article>
+          <article class="comparison-card">
+            <h3><i class="fa-solid fa-gauge-high"></i> Performance</h3>
+            <p id="performanceMetrics">No run yet.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="card stats-panel" aria-label="Statistics dashboard" data-section="statistics">
+        <div class="section-title-row">
+          <h2><i class="fa-solid fa-chart-pie"></i> Statistics Dashboard</h2>
+        </div>
+
+        <div class="stats-grid">
+          <article class="chart-card">
+            <h3>Success Rate Over Simulations</h3>
+            <canvas id="successRateChart" aria-label="Success rate chart" role="img"></canvas>
+          </article>
+          <article class="chart-card">
+            <h3>Error Rate Distribution</h3>
+            <canvas id="errorRateChart" aria-label="Error rate distribution chart" role="img"></canvas>
+          </article>
+          <article class="chart-card">
+            <h3>Basis Matching Percentage</h3>
+            <canvas id="basisMatchChart" aria-label="Basis matching pie chart" role="img"></canvas>
+          </article>
+        </div>
+      </section>
+
+      <section class="card info-panel" aria-label="Information panel" data-section="information">
+        <div class="section-title-row">
+          <h2><i class="fa-solid fa-circle-info"></i> Information Panel</h2>
+          <button
+            id="toggleInfoBtn"
+            class="btn btn-ghost"
+            type="button"
+            aria-expanded="true"
+            aria-controls="infoContent"
+            data-action="toggle-info"
+          >
+            <i class="fa-solid fa-chevron-up"></i>
+            Collapse
+          </button>
+        </div>
+
+        <div id="infoContent" class="info-content expanded">
+          <article class="info-block" data-info="step-explanation">
+            <h3>Step-by-Step Explanation</h3>
+            <p id="stepExplanation">
+              Press Start Simulation to run automatically, or use Step-by-Step mode for manual walkthrough.
+            </p>
+          </article>
+
+          <article class="info-block" data-info="legend">
+            <h3>Legend</h3>
+            <ul class="legend-list">
+              <li><span class="legend-chip">+</span> Rectilinear basis</li>
+              <li><span class="legend-chip">×</span> Diagonal basis</li>
+              <li><code>|0⟩</code>, <code>|1⟩</code> Rectilinear states</li>
+              <li><code>|+⟩</code>, <code>|-⟩</code> Diagonal states</li>
+            </ul>
+          </article>
+
+          <article class="info-block" data-info="education">
+            <h3>Educational Mode</h3>
+            <div class="education-actions">
+              <button id="startTutorialBtn" class="btn btn-start" type="button" data-action="tutorial">
+                <i class="fa-solid fa-graduation-cap"></i>
+                Start Interactive Tutorial
+              </button>
+            </div>
+
+            <form id="quizForm" class="quiz-form" aria-label="BB84 mini quiz">
+              <h4>Quick Quiz</h4>
+              <p>In BB84, if Eve measures in the wrong basis, what usually happens?</p>
+              <label><input type="radio" name="quiz-q1" value="a" /> Nothing changes in key statistics.</label>
+              <label><input type="radio" name="quiz-q1" value="b" /> Disturbance increases detectable errors.</label>
+              <label><input type="radio" name="quiz-q1" value="c" /> Alice and Bob instantly share all bits.</label>
+              <button class="btn btn-step" type="submit">Check Answer</button>
+              <p id="quizFeedback" aria-live="polite"></p>
+            </form>
+
+            <div class="glossary">
+              <h4>Glossary of Quantum Terms</h4>
+              <dl>
+                <dt data-tooltip="Quantum system with two measurement outcomes.">Qubit</dt>
+                <dd>The quantum equivalent of a classical bit.</dd>
+                <dt data-tooltip="A set of measurement directions used to encode/read qubits.">Basis</dt>
+                <dd>Measurement frame, such as rectilinear or diagonal.</dd>
+                <dt data-tooltip="Observed mismatch used to estimate attack/noise.">Error Rate</dt>
+                <dd>Fraction of sampled key bits that disagree.</dd>
+                <dt data-tooltip="Public filtering where unmatched bases are discarded.">Sifting</dt>
+                <dd>Process of keeping only bits from matched bases.</dd>
+              </dl>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="card export-panel" aria-label="Export and sharing" data-section="exports">
+        <div class="section-title-row">
+          <h2><i class="fa-solid fa-file-export"></i> Export Features</h2>
+        </div>
+
+        <div class="export-actions">
+          <button id="exportJsonBtn" class="btn btn-start" type="button" data-action="export-json">
+            <i class="fa-solid fa-file-code"></i>
+            Export JSON
+          </button>
+          <button id="exportCsvBtn" class="btn btn-step" type="button" data-action="export-csv">
+            <i class="fa-solid fa-file-csv"></i>
+            Export CSV
+          </button>
+          <button id="exportPdfBtn" class="btn btn-reset" type="button" data-action="export-pdf">
+            <i class="fa-solid fa-file-pdf"></i>
+            Download PDF Report
+          </button>
+          <button id="screenshotBtn" class="btn btn-stop" type="button" data-action="screenshot">
+            <i class="fa-solid fa-camera"></i>
+            Screenshot
+          </button>
+          <button id="shareUrlBtn" class="btn btn-ghost" type="button" data-action="share-url">
+            <i class="fa-solid fa-share-nodes"></i>
+            Share via URL
+          </button>
+        </div>
+        <label for="shareUrlOutput" class="share-label">Share Link</label>
+        <input id="shareUrlOutput" type="text" readonly aria-label="Shareable simulation URL" placeholder="Generate a URL to share results" />
+      </section>
+    </main>
+
+    <footer class="app-footer" data-section="footer">
+      <p>
+        Built for quantum education and security awareness. BB84 Simulator Project Credits: Open-source community and quantum research pioneers.
+      </p>
+    </footer>
+
+    <div id="tutorialOverlay" class="tutorial-overlay hidden" aria-hidden="true" data-section="tutorial-overlay">
+      <div class="tutorial-card" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
+        <h3 id="tutorialTitle">Welcome to BB84 Interactive Tutorial</h3>
+        <p id="tutorialText">This guide will walk you through each section of the simulator.</p>
+        <div class="tutorial-controls">
+          <button id="tutorialPrev" class="btn btn-ghost" type="button">Previous</button>
+          <button id="tutorialNext" class="btn btn-start" type="button">Next</button>
+          <button id="tutorialClose" class="btn btn-reset" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="bb84.js" defer></script>
+  </body>
+</html>
